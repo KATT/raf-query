@@ -164,8 +164,9 @@ export interface DehydratedStream {
 }
 
 /**
- * The cache now, then entries as they start, until `close()`. Snapshots and
- * subscribes in one synchronous step, so no change falls between the two.
+ * The cache now, then entries as they start, until `close()` or until `updates`
+ * is cancelled. Snapshots and subscribes in one synchronous step, so no change
+ * falls between the two.
  *
  * @see https://raf-query.katt.dev/docs/ssr-and-hydration
  */
@@ -176,12 +177,16 @@ export function dehydrateStream(
 	const send = { ...options, sent: options.sent ?? new Set<string>() };
 	const unsubscribe = new AbortController();
 	let controller: ReadableStreamDefaultController<DehydratedState> | undefined;
+	let batch: Set<Entry> | undefined;
 	const updates = new ReadableStream<DehydratedState>({
+		cancel() {
+			batch = undefined;
+			unsubscribe.abort();
+		},
 		start(streamController) {
 			controller = streamController;
 		},
 	});
-	let batch: Set<Entry> | undefined;
 	const flush = () => {
 		const changed = batch;
 		batch = undefined;

@@ -16,6 +16,7 @@ import {
 	setData,
 } from "./index.ts";
 import { setupRouterIntegration as setupBrowser } from "./tanstack-router-browser.ts";
+import type { DehydratedRouterQueries } from "./tanstack-router-shared.ts";
 import { setupRouterIntegration } from "./tanstack-router.ts";
 import { createBackend, flush, issues, queryOptions } from "./test-utils.tsx";
 
@@ -120,6 +121,21 @@ describe("setupRouterIntegration", () => {
 		setData(server, backend.issueQuery, { id: 1 }, { id: 1, title: "Late" });
 		await expect(router.options.dehydrate?.()).resolves.toBeUndefined();
 		expect(getData(server, backend.issueQuery, { id: 1 })).toBeUndefined();
+	});
+
+	it("clears the cache when the response body was cancelled", async () => {
+		const backend = createBackend();
+		const server = createQueryClient({ isServer: true });
+		const router = routerFor(true);
+		setupRouterIntegration({ queryClient: server, router });
+		const ssr = attachServerSsr(router);
+		setData(server, backend.issueQuery, { id: 1 }, { id: 1, title: "Cached" });
+		const dehydrated: Partial<DehydratedRouterQueries> | undefined =
+			await router.options.dehydrate?.();
+		await dehydrated?.raf?.stream.cancel();
+
+		endRequest(ssr, false);
+		expect(dehydrate(server).entries).toHaveLength(0);
 	});
 
 	it("keeps the router's own hydration, and ignores state it didn't send", async () => {

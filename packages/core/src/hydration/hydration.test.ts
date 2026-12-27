@@ -14,7 +14,7 @@
  *   sender's, takes it if newer, and refetches if it failed. A read entry
  *   that is stale after hydrating refetches.
  * - `dehydrateStream(client)` sends the cache, then entries as they start
- *   or settle, batched per microtask, until `close()`.
+ *   or settle, batched per microtask, until `close()` or the reader cancels.
  */
 import { describe, expect, it } from "vitest";
 
@@ -360,6 +360,21 @@ describe("streaming the cache", () => {
 
 		expect((await reader.read()).value?.entries).toHaveLength(1);
 		expect((await reader.read()).done).toBe(true);
+		await backend.respondAll();
+	});
+
+	it("stops when the reader cancels", async () => {
+		const backend = createBackend();
+		const client = testClient({ isServer: true });
+		const stream = dehydrateStream(client);
+		void load(client, { one: prefetch(backend.issueQuery, { id: 1 }) });
+		const cancelled = stream.updates.cancel();
+		await flush();
+		await cancelled;
+		void load(client, { two: prefetch(backend.issueQuery, { id: 2 }) });
+		await flush();
+
+		expect(() => stream.close()).not.toThrow();
 		await backend.respondAll();
 	});
 });
