@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.16.1](https://github.com/KATT/raf-query/compare/0.16.0...0.16.1) (2026-12-27)
+
+### Bug Fixes
+
+- **core:** closing a cancelled dehydrateStream no longer throws ([#255](https://github.com/KATT/raf-query/issues/255)) ([4b4dc67](https://github.com/KATT/raf-query/commit/4b4dc679af094756720583da6ebdfb4fb06f66b1))
+
 ## [0.16.0](https://github.com/KATT/raf-query/compare/0.15.0...0.16.0) (2026-11-11)
 
 ### ⚠ BREAKING CHANGES
